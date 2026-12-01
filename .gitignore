@@ -1,0 +1,22 @@
+# Gradle
+.gradle/
+build/
+out/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Minecraft / Loom run artifacts
+run/
+logs/
+crash-reports/
+scenario-output/
+
+# Local IDE / OS files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Secrets
+.env
+*.pem
+*.key

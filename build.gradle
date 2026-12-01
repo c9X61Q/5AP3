@@ -1,0 +1,60 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+base {
+	archivesName = project.mod_id
+}
+
+loom {
+	runs {
+		client {
+			client()
+		}
+		scenario {
+			client()
+			configName = 'Scenario'
+			property 'vapeinall.scenario', (project.findProperty('scenarioName') ?: 'hud')
+			property 'vapeinall.scenario.dir', "${project.projectDir}/scenario-output"
+			programArgs '--quickPlaySingleplayer', (project.findProperty('scenarioWorld') ?: 'vapeinall-flat')
+		}
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	implementation 'net.bytebuddy:byte-buddy-agent:1.18.17'
+	implementation 'org.javassist:javassist:3.29.2-GA'
+	implementation 'org.ow2.asm:asm:9.10.1'
+	implementation 'org.ow2.asm:asm-tree:9.10.1'
+	implementation 'org.ow2.asm:asm-analysis:9.10.1'
+	implementation 'org.ow2.asm:asm-util:9.10.1'
+	implementation 'org.ow2.asm:asm-commons:9.10.1'
+	implementation 'commons-io:commons-io:2.4'
+	compileOnly 'org.jetbrains:annotations:24.1.0'
+
+	include 'net.bytebuddy:byte-buddy-agent:1.18.17'
+	include 'org.javassist:javassist:3.29.2-GA'
+	include 'commons-io:commons-io:2.4'
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = 'UTF-8'
+}

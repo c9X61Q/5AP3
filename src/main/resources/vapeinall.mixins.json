@@ -1,0 +1,35 @@
+{
+	"required": true,
+	"package": "gg.vape.fabric.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"BucketItemMixin",
+		"ChatComponentMixin",
+		"ClientLevelMixin",
+		"ConnectionMixin",
+		"EntityMixin",
+		"EntityRenderDispatcherMixin",
+		"FogRendererMixin",
+		"GameRendererMixin",
+		"GuiMixin",
+		"HumanoidArmorLayerMixin",
+		"ItemInHandRendererMixin",
+		"KeyMappingMixin",
+		"LivingEntityMixin",
+		"LocalPlayerMixin",
+		"MinecraftMixin",
+		"MultiPlayerGameModeMixin",
+		"PlayerMixin",
+		"PlayerTabOverlayMixin",
+		"KeyboardHandlerMixin",
+		"LevelExtractorMixin",
+		"LevelRendererMixin",
+		"MouseHandlerMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}
