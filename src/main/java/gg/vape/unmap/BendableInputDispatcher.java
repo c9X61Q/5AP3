@@ -4,6 +4,7 @@ import gg.vape.event.EventHandler;
 import gg.vape.event.EventListener;
 import gg.vape.event.impl.EventKeyPress;
 import gg.vape.event.impl.EventMouseButton;
+import gg.vape.input.BindCaptureTask;
 import gg.vape.ui.click.component.GuiComponent;
 import gg.vape.unmap.Bendable;
 import java.util.ArrayList;
@@ -15,6 +16,9 @@ implements EventListener {
 
     @EventHandler
     public void onKeyPress(EventKeyPress event) {
+        if (BindCaptureTask.isAnyCaptureActive()) {
+            return;
+        }
         if (!event.isDown()) {
             return;
         }
@@ -29,6 +33,9 @@ implements EventListener {
 
     @EventHandler
     public void onMouseButton(EventMouseButton event) {
+        if (BindCaptureTask.isAnyCaptureActive()) {
+            return;
+        }
         if (!event.getButtonState()) {
             return;
         }

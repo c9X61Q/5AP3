@@ -267,6 +267,12 @@ public class GlfwToVirtualKeyCodeMap {
         GLFW_KEY_END = (int)lArray[23];
         GLFW_KEY_F17 = (int)lArray[105];
         glfwToVirtualKeyMap = new int[10000];
+        for (int key = 48; key <= 57; ++key) {
+            GlfwToVirtualKeyCodeMap.glfwToVirtualKeyMap[key] = key;
+        }
+        for (int key = 65; key <= 90; ++key) {
+            GlfwToVirtualKeyCodeMap.glfwToVirtualKeyMap[key] = key;
+        }
         GlfwToVirtualKeyCodeMap.glfwToVirtualKeyMap[32] = 32;
         GlfwToVirtualKeyCodeMap.glfwToVirtualKeyMap[39] = 222;
         GlfwToVirtualKeyCodeMap.glfwToVirtualKeyMap[44] = 188;
@@ -341,8 +347,11 @@ public class GlfwToVirtualKeyCodeMap {
         GlfwToVirtualKeyCodeMap.glfwToVirtualKeyMap[340] = 160;
         GlfwToVirtualKeyCodeMap.glfwToVirtualKeyMap[341] = 162;
         GlfwToVirtualKeyCodeMap.glfwToVirtualKeyMap[342] = 164;
+        GlfwToVirtualKeyCodeMap.glfwToVirtualKeyMap[343] = 91;
         GlfwToVirtualKeyCodeMap.glfwToVirtualKeyMap[344] = 161;
         GlfwToVirtualKeyCodeMap.glfwToVirtualKeyMap[345] = 163;
         GlfwToVirtualKeyCodeMap.glfwToVirtualKeyMap[346] = 165;
+        GlfwToVirtualKeyCodeMap.glfwToVirtualKeyMap[347] = 92;
+        GlfwToVirtualKeyCodeMap.glfwToVirtualKeyMap[348] = 93;
     }
 }
