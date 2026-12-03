@@ -11,6 +11,7 @@ import gg.vape.event.IEvent;
 import gg.vape.event.impl.EventKeyPress;
 import gg.vape.event.impl.EventModStateChange;
 import gg.vape.input.BindActivationMode;
+import gg.vape.input.BindCaptureTask;
 import gg.vape.notification.NotificationType;
 import gg.vape.notification.ReusableTextNotification;
 import gg.vape.module.render.hud.HudModule;
@@ -340,6 +341,9 @@ EventListener {
     }
 
     public void u(EventKeyPress eventKeyPress) {
+        if (BindCaptureTask.isAnyCaptureActive()) {
+            return;
+        }
         if (eventKeyPress.getKey() <= 0) {
             return;
         }

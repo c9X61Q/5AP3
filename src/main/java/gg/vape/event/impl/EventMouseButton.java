@@ -4,6 +4,7 @@ import gg.vape.Vape;
 import gg.vape.config.ClientSettings;
 import gg.vape.config.Profile;
 import gg.vape.event.EventListeners;
+import gg.vape.input.BindCaptureTask;
 import gg.vape.manager.client.OnlineConnectionManager;
 import gg.vape.module.Mod;
 import gg.vape.wrapper.impl.ForgeVersion;
@@ -48,15 +49,17 @@ extends EventKeyInputBase {
     @Override
     public boolean fire() {
         int inputCode = -100 + this.getButton();
-        if (this.getButtonState()) {
-            for (Profile profile : Vape.INSTANCE.getProfilesManager().getProfiles()) {
-                if (!profile.activateIfMatched(inputCode)) continue;
-                return this.isCanceled();
+        if (!BindCaptureTask.isAnyCaptureActive()) {
+            if (this.getButtonState()) {
+                for (Profile profile : Vape.INSTANCE.getProfilesManager().getProfiles()) {
+                    if (!profile.activateIfMatched(inputCode)) continue;
+                    return this.isCanceled();
+                }
             }
-        }
-        for (Mod mod : Vape.INSTANCE.getModManager().collectMods()) {
-            if (mod.getBind().getBoundInputs().isEmpty()) continue;
-            mod.getBind().handleInput(inputCode, this.getButtonState());
+            for (Mod mod : Vape.INSTANCE.getModManager().collectMods()) {
+                if (mod.getBind().getBoundInputs().isEmpty()) continue;
+                mod.getBind().handleInput(inputCode, this.getButtonState());
+            }
         }
         OnlineConnectionManager.INSTANCE.getSettings().handleMouseButton(this);
         return super.fire();

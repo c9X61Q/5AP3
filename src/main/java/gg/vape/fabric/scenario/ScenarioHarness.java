@@ -49,6 +49,12 @@ public final class ScenarioHarness {
     private static net.minecraft.world.entity.Entity attackTarget;
     private static int autoAttackBaseline;
     private static int autoPostAttackBaseline;
+    private static gg.vape.ui.click.component.input.BindableInputComponent bindProbe;
+    private static Mod bindProbeModule;
+    private static List<Integer> originalBind = new ArrayList<>();
+    private static boolean originalBindModuleEnabled;
+    private static final JsonObject bindRegression = new JsonObject();
+    private static boolean bindRegressionFailed;
 
     private static final List<String> log = new ArrayList<>();
     private static final List<String> enabledHud = new ArrayList<>();
@@ -138,9 +144,51 @@ public final class ScenarioHarness {
         } else if (readyTicks == GUI_OPEN_TICK + 4) {
             pressRealKey(344, 0);
             System.err.println("[scenario] after RShift press: " + guiState());
+        } else if (readyTicks == GUI_OPEN_TICK + 10) {
+            startBindProbe(false);
+        } else if (readyTicks == GUI_OPEN_TICK + 12) {
+            pressRealKey(org.lwjgl.glfw.GLFW.GLFW_KEY_A, 1);
+        } else if (readyTicks == GUI_OPEN_TICK + 14) {
+            pressRealKey(org.lwjgl.glfw.GLFW.GLFW_KEY_A, 0);
+        } else if (readyTicks == GUI_OPEN_TICK + 16) {
+            recordBindProbe("keyboardA", 65, "A", true);
+        } else if (readyTicks == GUI_OPEN_TICK + 18) {
+            startBindProbe(false);
+        } else if (readyTicks == GUI_OPEN_TICK + 20) {
+            pressRealKey(org.lwjgl.glfw.GLFW.GLFW_KEY_F5, 1);
+        } else if (readyTicks == GUI_OPEN_TICK + 22) {
+            pressRealKey(org.lwjgl.glfw.GLFW.GLFW_KEY_F5, 0);
+        } else if (readyTicks == GUI_OPEN_TICK + 24) {
+            recordBindProbe("keyboardF5", 116, "F5", true);
+        } else if (readyTicks == GUI_OPEN_TICK + 26) {
+            startBindProbe(false);
+        } else if (readyTicks == GUI_OPEN_TICK + 28) {
+            pressRealKey(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_SHIFT, 1);
+        } else if (readyTicks == GUI_OPEN_TICK + 30) {
+            pressRealKey(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_SHIFT, 0);
+        } else if (readyTicks == GUI_OPEN_TICK + 32) {
+            recordBindProbe("keyboardLeftShift", 160, "Left Shift", true);
+        } else if (readyTicks == GUI_OPEN_TICK + 34) {
+            startBindProbe(false);
+        } else if (readyTicks == GUI_OPEN_TICK + 36) {
+            pressRealMouse(3, org.lwjgl.glfw.GLFW.GLFW_PRESS);
+        } else if (readyTicks == GUI_OPEN_TICK + 38) {
+            pressRealMouse(3, org.lwjgl.glfw.GLFW.GLFW_RELEASE);
         } else if (readyTicks == GUI_CAPTURE_TICK) {
+            recordBindProbe("mouseButton4", -97, "M4", true);
             requestCapture(gui);
             System.err.println("[scenario] gui state: " + guiState());
+        } else if (readyTicks == GUI_CAPTURE_TICK + 2) {
+            startBindProbe(false);
+        } else if (readyTicks == GUI_CAPTURE_TICK + 3) {
+            pressRealMouse(0, org.lwjgl.glfw.GLFW.GLFW_PRESS);
+        } else if (readyTicks == GUI_CAPTURE_TICK + 5) {
+            removeBindThroughComponent();
+        } else if (readyTicks == GUI_CAPTURE_TICK + 6) {
+            pressRealMouse(0, org.lwjgl.glfw.GLFW.GLFW_RELEASE);
+        } else if (readyTicks == GUI_CAPTURE_TICK + 8) {
+            recordBindRemoval();
+            restoreBindProbe();
         } else if (readyTicks == GUI_CLOSE_TICK) {
             pressRealKey(344, 1);
         } else if (readyTicks == GUI_CLOSE_TICK + 4) {
@@ -668,6 +716,112 @@ public final class ScenarioHarness {
         }
     }
 
+    private static void startBindProbe(boolean preserveExistingBind) {
+        try {
+            if (bindProbe == null) {
+                bindProbeModule = Vape.INSTANCE.getModManager().getMod("Sprint");
+                originalBind = new ArrayList<>(bindProbeModule.getBind().getBoundInputs());
+                originalBindModuleEnabled = bindProbeModule.isEnabled();
+                bindProbe = new gg.vape.ui.click.component.input.BindableInputComponent(bindProbeModule.getBind());
+            }
+            if (!preserveExistingBind) {
+                bindProbeModule.getBind().setBoundInputs(java.util.Collections.emptyList());
+            }
+            bindProbeModule.setEnabled(false, true);
+            bindProbe.dispatchPrimaryClick();
+            bindRegression.addProperty("lastCaptureStarted", bindProbe.isCapturing());
+            log.add("behavior Bind capture started=" + bindProbe.isCapturing());
+        }
+        catch (Throwable error) {
+            bindRegressionFailed = true;
+            bindRegression.addProperty("startFailure", String.valueOf(error));
+            log.add("behavior Bind capture start failed: " + error);
+        }
+    }
+
+    private static void recordBindProbe(String label, int expectedCode, String expectedName, boolean testActivation) {
+        try {
+            List<Integer> actualCodes = new ArrayList<>(bindProbeModule.getBind().getBoundInputs());
+            String actualName = bindProbeModule.getBind().getBindText();
+            int glfwKey = gg.vape.input.GlfwToVirtualKeyCodeMap.toGlfwKeyCode(expectedCode);
+            String localizedExpectedName = expectedCode > 0 && glfwKey >= 0
+                    ? com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(glfwKey)
+                    .getDisplayName().getString() : expectedName;
+            boolean capturing = bindProbe.isCapturing();
+            boolean codesMatch = actualCodes.equals(java.util.Collections.singletonList(expectedCode));
+            boolean nameMatches = actualName.equalsIgnoreCase(localizedExpectedName);
+            boolean activationMatches = true;
+            if (testActivation && codesMatch && !capturing) {
+                bindProbeModule.setEnabled(false, true);
+                bindProbeModule.getBind().handleInput(expectedCode, true);
+                activationMatches = bindProbeModule.isEnabled();
+                bindProbeModule.getBind().handleInput(expectedCode, true);
+                activationMatches &= !bindProbeModule.isEnabled();
+            }
+            JsonObject result = new JsonObject();
+            result.addProperty("capturing", capturing);
+            result.addProperty("expectedCodes", java.util.Collections.singletonList(expectedCode).toString());
+            result.addProperty("actualCodes", actualCodes.toString());
+            result.addProperty("expectedName", localizedExpectedName);
+            result.addProperty("actualName", actualName);
+            result.addProperty("activationMatches", activationMatches);
+            result.addProperty("passed", !capturing && codesMatch && nameMatches && activationMatches);
+            bindRegression.add(label, result);
+            bindRegressionFailed |= capturing || !codesMatch || !nameMatches || !activationMatches;
+            log.add("behavior Bind " + label + " capturing=" + capturing + " codes=" + actualCodes
+                    + " text=" + actualName + " activation=" + activationMatches);
+        }
+        catch (Throwable error) {
+            bindRegressionFailed = true;
+            bindRegression.addProperty(label + "Failure", String.valueOf(error));
+            log.add("behavior Bind " + label + " failed: " + error);
+        }
+    }
+
+    private static void removeBindThroughComponent() {
+        try {
+            bindProbe.dispatchPrimaryClick();
+        }
+        catch (Throwable error) {
+            bindRegressionFailed = true;
+            bindRegression.addProperty("removeFailure", String.valueOf(error));
+        }
+    }
+
+    private static void recordBindRemoval() {
+        try {
+            boolean passed = !bindProbe.isCapturing() && bindProbeModule.getBind().getBoundInputs().isEmpty();
+            bindRegression.addProperty("removePassed", passed);
+            bindRegression.addProperty("removeCapturing", bindProbe.isCapturing());
+            bindRegression.addProperty("removeActualCodes", bindProbeModule.getBind().getBoundInputs().toString());
+            bindRegressionFailed |= !passed;
+            log.add("behavior Bind remove passed=" + passed + " capturing=" + bindProbe.isCapturing()
+                    + " codes=" + bindProbeModule.getBind().getBoundInputs());
+        }
+        catch (Throwable error) {
+            bindRegressionFailed = true;
+            bindRegression.addProperty("removeResultFailure", String.valueOf(error));
+        }
+    }
+
+    private static void restoreBindProbe() {
+        boolean mappingsPassed = true;
+        for (int key = 48; key <= 57; ++key) {
+            mappingsPassed &= gg.vape.input.GlfwToVirtualKeyCodeMap.toVirtualKey(key) == key;
+            mappingsPassed &= gg.vape.input.GlfwToVirtualKeyCodeMap.toGlfwKeyCode(key) == key;
+        }
+        for (int key = 65; key <= 90; ++key) {
+            mappingsPassed &= gg.vape.input.GlfwToVirtualKeyCodeMap.toVirtualKey(key) == key;
+            mappingsPassed &= gg.vape.input.GlfwToVirtualKeyCodeMap.toGlfwKeyCode(key) == key;
+        }
+        bindRegression.addProperty("alphaNumericMappingsPassed", mappingsPassed);
+        bindRegressionFailed |= !mappingsPassed;
+        if (bindProbeModule != null) {
+            bindProbeModule.getBind().setBoundInputs(originalBind);
+            bindProbeModule.setEnabled(originalBindModuleEnabled, true);
+        }
+    }
+
     private static void openClickGui() {
         try {
             ClientSettings.INSTANCE.setInputEnabled(false);
@@ -818,6 +972,8 @@ public final class ScenarioHarness {
         JsonArray behaviors = new JsonArray();
         log.stream().filter(line -> line.startsWith("behavior ")).forEach(behaviors::add);
         report.add("functionalBehaviors", behaviors);
+        bindRegression.addProperty("passed", !bindRegressionFailed);
+        report.add("bindRegression", bindRegression);
         report.addProperty("fps", safeInt(() -> gg.vape.wrapper.impl.Minecraft.l()));
 
         JsonObject counters = new JsonObject();
@@ -850,6 +1006,9 @@ public final class ScenarioHarness {
         report.add("clickGuiCapture", gui.describeJson());
         report.add("worldRenderCapture", worldRender.describeJson());
         JsonObject pixelDiff = diffJson();
+        if (bindRegressionFailed && forcedVerdict == null) {
+            forcedVerdict = "BIND_REGRESSION_FAILED";
+        }
         if (forcedVerdict != null) {
             pixelDiff.addProperty("verdict", forcedVerdict);
         }

@@ -1,5 +1,6 @@
 package gg.vape.input;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import gg.vape.runtime.NativeBridge;
 import gg.vape.wrapper.impl.ForgeVersion;
 
@@ -177,27 +178,18 @@ public class KeyboardCodeUtil {
     }
 
     public static String getVirtualKeyName(int virtualKey) {
+        if (virtualKey <= 0) {
+            return "";
+        }
         if (virtualKey == 192) {
             return GRAVE_KEY_NAME;
         }
-        int scanCode = NativeBridge.mvk(virtualKey, 0);
-        switch (virtualKey) {
-            case 33: 
-            case 34: 
-            case 35: 
-            case 36: 
-            case 37: 
-            case 38: 
-            case 39: 
-            case 40: 
-            case 45: 
-            case 46: 
-            case 111: 
-            case 144: {
-                scanCode |= 0x100;
-            }
+        int glfwKey = GlfwToVirtualKeyCodeMap.toGlfwKeyCode(virtualKey);
+        if (glfwKey < 0) {
+            return String.format("VK_%02X", virtualKey);
         }
-        return NativeBridge.gkn(scanCode << 16);
+        String name = InputConstants.Type.KEYSYM.getOrCreate(glfwKey).getDisplayName().getString();
+        return name == null || name.isBlank() ? String.format("VK_%02X", virtualKey) : name;
     }
 
     public static int decodeExtendedMouseButton(long buttonMetadata) {

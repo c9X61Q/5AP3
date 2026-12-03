@@ -15,8 +15,12 @@ implements GuiClickListener {
     @Override
     public void onPrimaryClick() {
         if (this.owner.getCaptureTask().isCapturing()) {
+            this.owner.getCaptureTask().cancelCapture();
+            this.owner.getBendable().setBoundInputs(java.util.Collections.emptyList());
+            this.owner.getBindLabel().setText("");
             this.owner.getBindLabel().setToolTips(null);
             this.owner.w(this.owner.buildTooltipText());
+            Vape.INSTANCE.saveAndStop();
             return;
         }
         if (this.owner.supportsActivationModeConfiguration() && this.owner.isShiftPressed()) {
